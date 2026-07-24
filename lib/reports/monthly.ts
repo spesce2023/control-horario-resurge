@@ -4,9 +4,15 @@ import { endOfMonth, parseISO, format as formatDate } from "date-fns";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
-import { getWeeklyBalance } from "@/lib/attendance/balance";
+import { getWeeklyBalance, type WeeklyBalance } from "@/lib/attendance/balance";
 import { getMarksInRange } from "@/lib/attendance/review";
-import { formatDateDisplay, localRangeBoundsUtc, toLocalTime, weekEndISO } from "@/lib/week";
+import {
+  formatDateDisplay,
+  formatHours,
+  localRangeBoundsUtc,
+  toLocalTime,
+  weekEndISO,
+} from "@/lib/week";
 import {
   computeLiquidacion,
   firstInTime,
@@ -16,6 +22,16 @@ import {
   weeksOverlappingMonth,
   type Liquidacion,
 } from "./monthly-math";
+
+/** Horas en formato "Xh Ym" para las columnas de horas de los reportes (los montos en $ quedan como número). */
+function formatBalance(balance: WeeklyBalance) {
+  return {
+    pactadas: formatHours(balance.pactadas),
+    trabajadas: formatHours(balance.trabajadas),
+    ajustes: formatHours(balance.ajustes),
+    saldo: formatHours(balance.saldo),
+  };
+}
 
 const WEEKLY_COLUMNS = [
   { header: "Semana", key: "week", width: 20 },
@@ -124,9 +140,9 @@ function addLiquidacionSection(
   const liqHeaderRow = sheet.addRow(["Liquidación del mes"]);
   liqHeaderRow.font = { bold: true };
   sheet.addRow(["Valor hora nominal ($)", hourlyRate]);
-  sheet.addRow(["Horas de contrato del mes (h)", contractHours]);
-  sheet.addRow(["Horas normales pagadas (h)", liquidacion.horasNormales]);
-  sheet.addRow(["Horas extra pagadas al doble (h)", liquidacion.horasExtra]);
+  sheet.addRow(["Horas de contrato del mes (h)", formatHours(contractHours)]);
+  sheet.addRow(["Horas normales pagadas (h)", formatHours(liquidacion.horasNormales)]);
+  sheet.addRow(["Horas extra pagadas al doble (h)", formatHours(liquidacion.horasExtra)]);
   sheet.addRow(["Pago horas normales ($)", liquidacion.pagoNormal]);
   sheet.addRow(["Pago horas extra ($)", liquidacion.pagoExtra]);
   const totalLiqRow = sheet.addRow(["Total liquidación ($)", liquidacion.total]);
@@ -159,12 +175,12 @@ function addConsolidatedTotalsBlock(
     const row = sheet.addRow([
       nameById.get(employee.id) ?? employee.id,
       "Total del mes",
-      totals.pactadas,
-      totals.trabajadas,
-      totals.ajustes,
-      totals.saldo,
-      totals.contractHours,
-      totals.liquidacion.horasExtra,
+      formatHours(totals.pactadas),
+      formatHours(totals.trabajadas),
+      formatHours(totals.ajustes),
+      formatHours(totals.saldo),
+      formatHours(totals.contractHours),
+      formatHours(totals.liquidacion.horasExtra),
       totals.liquidacion.total,
     ]);
     row.font = { bold: true };
@@ -208,9 +224,10 @@ export async function buildWeeklyMonthlyWorkbook(month: string): Promise<ExcelJS
         employee.weekly_hours_target
       );
       const weekLabel = `${formatDateDisplay(weekStart)} a ${formatDateDisplay(weekEndISO(weekStart))}`;
+      const formattedBalance = formatBalance(balance);
 
-      consolidated.addRow({ employee: employeeName, week: weekLabel, ...balance });
-      sheet.addRow({ week: weekLabel, ...balance });
+      consolidated.addRow({ employee: employeeName, week: weekLabel, ...formattedBalance });
+      sheet.addRow({ week: weekLabel, ...formattedBalance });
     }
 
     const monthTotals = await computeEmployeeMonthTotals(admin, employee, weeks);
@@ -218,10 +235,10 @@ export async function buildWeeklyMonthlyWorkbook(month: string): Promise<ExcelJS
 
     const totalRow = sheet.addRow({
       week: "Total del mes",
-      pactadas: monthTotals.pactadas,
-      trabajadas: monthTotals.trabajadas,
-      ajustes: monthTotals.ajustes,
-      saldo: monthTotals.saldo,
+      pactadas: formatHours(monthTotals.pactadas),
+      trabajadas: formatHours(monthTotals.trabajadas),
+      ajustes: formatHours(monthTotals.ajustes),
+      saldo: formatHours(monthTotals.saldo),
     });
     totalRow.font = { bold: true };
 
@@ -254,12 +271,12 @@ function addConsolidatedTotalsBlockKeyed(
     const row = sheet.addRow({
       employee: nameById.get(employee.id) ?? employee.id,
       week: "Total del mes",
-      pactadas: totals.pactadas,
-      trabajadas: totals.trabajadas,
-      ajustes: totals.ajustes,
-      saldo: totals.saldo,
-      contractHours: totals.contractHours,
-      horasExtra: totals.liquidacion.horasExtra,
+      pactadas: formatHours(totals.pactadas),
+      trabajadas: formatHours(totals.trabajadas),
+      ajustes: formatHours(totals.ajustes),
+      saldo: formatHours(totals.saldo),
+      contractHours: formatHours(totals.contractHours),
+      horasExtra: formatHours(totals.liquidacion.horasExtra),
       liquidacionTotal: totals.liquidacion.total,
     });
     row.font = { bold: true };
@@ -315,13 +332,13 @@ export async function buildDailyMonthlyWorkbook(month: string): Promise<ExcelJS.
         day: formatDateDisplay(day.dateISO),
         entrada: entrada ? toLocalTime(entrada) : "-",
         salida: salidaLabel,
-        horas: day.totalHours,
+        horas: formatHours(day.totalHours),
       });
       sheet.addRow({
         day: formatDateDisplay(day.dateISO),
         entrada: entrada ? toLocalTime(entrada) : "-",
         salida: salidaLabel,
-        horas: day.totalHours,
+        horas: formatHours(day.totalHours),
       });
     }
 

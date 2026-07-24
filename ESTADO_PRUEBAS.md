@@ -68,6 +68,7 @@ Estas cuentas son solo para pruebas; se recomienda borrarlas (o desactivarlas) a
 ## Ajustes de UI encontrados durante las pruebas
 
 - **Formato de fecha**: las fechas se mostraban en formato ISO (`2026-06-29`). Se corrigió a `dd-MM-yyyy` (`29-06-2026`) en todas las pantallas donde se muestran fechas al usuario (home del empleado, horario semanal, ajustes, panel de marcas, reporte mensual). 👤 Confirmado por el usuario.
+- **Formato de horas**: las horas se mostraban en decimal (`7.13h`), fácil de confundir con horas y minutos (parece "7h13m" pero en realidad son 7h 8m). Se cambió a formato explícito `Xh Ym` en todas las pantallas (home del empleado, dashboard, panel de marcas, ajustes, horario, listado/detalle de empleados) y en ambos reportes Excel (semanal y diario), dejando los montos en $ como número decimal. 🤖 Verificado con 12 tests unitarios nuevos/actualizados (`lib/__tests__/week.test.ts`, incluyendo el caso real reportado 7.13h → 7h 8m) y `tsc --noEmit`; falta confirmación visual del usuario en su próximo login.
 
 ## Despliegue en producción (Vercel)
 

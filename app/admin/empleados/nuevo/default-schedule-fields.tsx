@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { WEEKDAY_LABELS } from "@/lib/week";
+import { WEEKDAY_LABELS, formatHours } from "@/lib/week";
 import { computeTotalHours } from "@/lib/schedule";
 import type { ScheduleDay } from "@/lib/supabase/types";
 
@@ -74,7 +74,7 @@ export function DefaultScheduleFields() {
       </div>
 
       <p className="mt-2 text-[12px] font-semibold text-olive">
-        Total configurado: {totalHours}h/semana
+        Total configurado: {formatHours(totalHours)}/semana
       </p>
     </div>
   );

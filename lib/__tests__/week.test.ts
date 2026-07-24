@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateDisplay, formatHoursMinutes } from "@/lib/week";
+import { formatDateDisplay, formatHours, formatHoursMinutes } from "@/lib/week";
 
 describe("formatDateDisplay", () => {
   it("convierte yyyy-MM-dd a dd-MM-yyyy", () => {
@@ -21,5 +21,24 @@ describe("formatHoursMinutes", () => {
 
   it("redondea minutos fraccionarios antes de formatear", () => {
     expect(formatHoursMinutes(159.6)).toBe("2h 40m");
+  });
+
+  it("maneja valores negativos con el signo antes de las horas", () => {
+    expect(formatHoursMinutes(-160)).toBe("-2h 40m");
+    expect(formatHoursMinutes(-120)).toBe("-2h");
+    expect(formatHoursMinutes(-1)).toBe("-0h 1m");
+  });
+});
+
+describe("formatHours", () => {
+  it("convierte horas decimales a formato Xh Ym", () => {
+    // Caso real reportado: 7.13h (decimal) representa en verdad 7h 8m.
+    expect(formatHours(7.13)).toBe("7h 8m");
+    expect(formatHours(8.17)).toBe("8h 10m");
+    expect(formatHours(2)).toBe("2h");
+  });
+
+  it("maneja saldos negativos", () => {
+    expect(formatHours(-2.5)).toBe("-2h 30m");
   });
 });

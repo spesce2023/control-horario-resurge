@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { formatDateDisplay } from "@/lib/week";
+import { formatDateDisplay, formatHours } from "@/lib/week";
 import { AdjustmentForm } from "./adjustment-form";
 import { DeleteAdjustmentButton } from "./delete-adjustment-button";
 
@@ -12,7 +12,7 @@ function HoursPill({ value }: { value: number }) {
       }`}
     >
       {positive ? "+" : ""}
-      {value}h
+      {formatHours(value)}
     </span>
   );
 }

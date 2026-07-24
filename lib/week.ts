@@ -57,12 +57,24 @@ export function formatDateDisplay(dateISO: string): string {
   return `${day}-${month}-${year}`;
 }
 
-/** Formatea minutos como "Xh Ym" (o solo "Xh" si no hay minutos sueltos). */
+/**
+ * Formatea minutos como "Xh Ym" (o solo "Xh" si no hay minutos sueltos).
+ * Los decimales de horas (ej. 7.13h) se leen fácil como "7h 13m" cuando en
+ * realidad son 7h 8m — esta es la representación sin ambigüedad para
+ * mostrarle al usuario. Soporta valores negativos (saldo/ajustes).
+ */
 export function formatHoursMinutes(totalMinutes: number): string {
   const rounded = Math.round(totalMinutes);
-  const hours = Math.floor(rounded / 60);
-  const minutes = rounded % 60;
-  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+  const sign = rounded < 0 ? "-" : "";
+  const abs = Math.abs(rounded);
+  const hours = Math.floor(abs / 60);
+  const minutes = abs % 60;
+  return minutes === 0 ? `${sign}${hours}h` : `${sign}${hours}h ${minutes}m`;
+}
+
+/** Igual que formatHoursMinutes, pero a partir de una cantidad de horas en decimal. */
+export function formatHours(decimalHours: number): string {
+  return formatHoursMinutes(decimalHours * 60);
 }
 
 /**

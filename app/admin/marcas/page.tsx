@@ -7,6 +7,7 @@ import {
   currentWeekStartISO,
   weekEndISO,
   formatDateDisplay,
+  formatHours,
   localRangeBoundsUtc,
   toLocalTime,
   toLocalInputValue,
@@ -150,7 +151,7 @@ export default async function MarksPage({
                 <p className="text-[11.5px] text-secondary">{formatDateDisplay(group.dateISO)}</p>
               </div>
               <p className="font-serif text-[17px] font-semibold text-olive">
-                {group.totalHours}h
+                {formatHours(group.totalHours)}
               </p>
             </div>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { WEEKDAY_LABELS } from "@/lib/week";
+import { WEEKDAY_LABELS, formatHours } from "@/lib/week";
 import { computeTotalHours } from "@/lib/schedule";
 import type { ScheduleDay } from "@/lib/supabase/types";
 
@@ -61,7 +61,7 @@ export function ScheduleDaysEditor({
     setMessage(null);
     startTransition(async () => {
       const result = await onSave(currentDays);
-      setMessage(result?.error ?? `Guardado. Total sugerido: ${totalHours}h.`);
+      setMessage(result?.error ?? `Guardado. Total sugerido: ${formatHours(totalHours)}.`);
     });
   }
 
@@ -169,7 +169,7 @@ export function ScheduleDaysEditor({
             Total sugerido
           </div>
           <div className="font-serif text-[16px] font-semibold text-olive">
-            {totalHours}h/semana
+            {formatHours(totalHours)}/semana
           </div>
         </div>
         <button

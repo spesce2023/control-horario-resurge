@@ -7,6 +7,7 @@ import { getWeeklyBalance } from "@/lib/attendance/balance";
 import {
   currentWeekStartISO,
   formatDateDisplay,
+  formatHours,
   formatHoursMinutes,
   toLocalTime,
   weekEndISO,
@@ -110,7 +111,7 @@ export default async function EmployeeHome() {
         <dl className="text-[12.5px]">
           <div className="flex justify-between py-1.5">
             <dt>Horas pactadas</dt>
-            <dd>{balance.pactadas}h</dd>
+            <dd>{formatHours(balance.pactadas)}</dd>
           </div>
           <div className="flex justify-between py-1.5">
             <dt>Horas trabajadas</dt>
@@ -121,7 +122,7 @@ export default async function EmployeeHome() {
               <dt>Ajustes</dt>
               <dd className={balance.ajustes > 0 ? "font-bold text-sage-dark" : "font-bold text-neg-text"}>
                 {balance.ajustes > 0 ? "+" : ""}
-                {balance.ajustes}h
+                {formatHours(balance.ajustes)}
               </dd>
             </div>
           )}
@@ -129,7 +130,7 @@ export default async function EmployeeHome() {
             <dt>Saldo</dt>
             <dd className={balance.saldo < 0 ? "text-neg-text" : "text-sage-dark"}>
               {balance.saldo > 0 ? "+" : ""}
-              {balance.saldo}h
+              {formatHours(balance.saldo)}
             </dd>
           </div>
         </dl>

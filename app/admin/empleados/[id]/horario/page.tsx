@@ -2,7 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getEffectiveSchedule } from "@/lib/schedule";
-import { addDaysISO, currentWeekStartISO, formatDateDisplay, weekEndISO } from "@/lib/week";
+import {
+  addDaysISO,
+  currentWeekStartISO,
+  formatDateDisplay,
+  formatHours,
+  weekEndISO,
+} from "@/lib/week";
 import { WeeklyScheduleEditor } from "./weekly-schedule-editor";
 import { DefaultScheduleEditor } from "./default-schedule-editor";
 import { MobileScheduleTabs } from "./mobile-schedule-tabs";
@@ -113,7 +119,7 @@ export default async function EmployeeSchedulePage({
         </p>
         <h1 className="font-serif text-[19px] font-semibold text-olive">Horario semanal</h1>
         <p className="mt-0.5 text-[12px] text-secondary">
-          Horas semanales pactadas: {employee.weekly_hours_target}h
+          Horas semanales pactadas: {formatHours(employee.weekly_hours_target)}
         </p>
       </div>
 

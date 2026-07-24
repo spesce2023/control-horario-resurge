@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatHours } from "@/lib/week";
 
 interface EmployeeRow {
   id: string;
@@ -89,7 +90,7 @@ export function EmployeesList({ rows }: { rows: EmployeeRow[] }) {
                 >
                   <td className="px-3 py-2.5">{r.fullName}</td>
                   <td className="px-3 py-2.5 text-secondary">@{r.username}</td>
-                  <td className="px-3 py-2.5">{r.weeklyHoursTarget}h</td>
+                  <td className="px-3 py-2.5">{formatHours(r.weeklyHoursTarget)}</td>
                   <td className="px-3 py-2.5">
                     <Badge active={r.active} />
                   </td>
@@ -113,7 +114,7 @@ export function EmployeesList({ rows }: { rows: EmployeeRow[] }) {
                   <td className="px-3 py-3">
                     <div className="font-medium text-olive">{r.fullName}</div>
                     <div className="mt-0.5 text-[11px] text-secondary">
-                      @{r.username} · {r.weeklyHoursTarget}h
+                      @{r.username} · {formatHours(r.weeklyHoursTarget)}
                     </div>
                   </td>
                   <td className="px-3 py-3 text-right">

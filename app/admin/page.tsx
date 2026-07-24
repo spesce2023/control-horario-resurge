@@ -6,6 +6,7 @@ import { getMarksInRange } from "@/lib/attendance/review";
 import {
   addDaysISO,
   currentWeekStartISO,
+  formatHours,
   localDayBoundsUtc,
   localRangeBoundsUtc,
   todayInTz,
@@ -83,7 +84,7 @@ export default async function AdminHome() {
           value={String(pendingCount)}
           accent={pendingCount > 0}
         />
-        <StatCard label="Horas trabajadas (semana)" value={`${Math.round(weekHours)}h`} />
+        <StatCard label="Horas trabajadas (semana)" value={formatHours(weekHours)} />
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 md:hidden">
