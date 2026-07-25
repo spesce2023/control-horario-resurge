@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { computeTotalHours, dayHours, scheduleMatchesTarget } from "@/lib/schedule";
+import {
+  computeTotalHours,
+  dayHours,
+  hasOverlappingBlocks,
+  scheduleMatchesTarget,
+} from "@/lib/schedule";
 
 describe("dayHours", () => {
   it("calcula la duración en horas al minuto exacto", () => {
@@ -22,6 +27,52 @@ describe("computeTotalHours", () => {
 
   it("es 0 sin días cargados", () => {
     expect(computeTotalHours([])).toBe(0);
+  });
+
+  it("suma varios tramos del mismo día (horario cortado)", () => {
+    const total = computeTotalHours([
+      { weekday: 1, start: "08:00", end: "15:00" },
+      { weekday: 1, start: "19:00", end: "21:00" },
+    ]);
+    expect(total).toBe(9);
+  });
+});
+
+describe("hasOverlappingBlocks", () => {
+  it("no detecta superposición entre tramos separados del mismo día (horario cortado)", () => {
+    expect(
+      hasOverlappingBlocks([
+        { weekday: 1, start: "08:00", end: "15:00" },
+        { weekday: 1, start: "19:00", end: "21:00" },
+      ])
+    ).toBe(false);
+  });
+
+  it("detecta superposición entre tramos del mismo día", () => {
+    expect(
+      hasOverlappingBlocks([
+        { weekday: 1, start: "08:00", end: "15:00" },
+        { weekday: 1, start: "14:00", end: "19:00" },
+      ])
+    ).toBe(true);
+  });
+
+  it("no compara tramos de días distintos", () => {
+    expect(
+      hasOverlappingBlocks([
+        { weekday: 1, start: "08:00", end: "15:00" },
+        { weekday: 2, start: "08:00", end: "15:00" },
+      ])
+    ).toBe(false);
+  });
+
+  it("detecta superposición sin importar el orden de entrada", () => {
+    expect(
+      hasOverlappingBlocks([
+        { weekday: 1, start: "19:00", end: "21:00" },
+        { weekday: 1, start: "08:00", end: "20:00" },
+      ])
+    ).toBe(true);
   });
 });
 

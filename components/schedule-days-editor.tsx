@@ -2,22 +2,29 @@
 
 import { useState, useTransition } from "react";
 import { WEEKDAY_LABELS, formatHours } from "@/lib/week";
-import { computeTotalHours } from "@/lib/schedule";
+import { computeTotalHours, hasOverlappingBlocks } from "@/lib/schedule";
 import type { ScheduleDay } from "@/lib/supabase/types";
 
-interface DayState {
-  enabled: boolean;
+interface Block {
   start: string;
   end: string;
 }
 
+interface DayState {
+  enabled: boolean;
+  blocks: Block[];
+}
+
+const EMPTY_BLOCK: Block = { start: "09:00", end: "17:00" };
+
+/** Agrupa los tramos por weekday: un mismo día puede tener varios (horario cortado, ej. 08-15 y 19-21). */
 function toDayStates(days: ScheduleDay[]): DayState[] {
   return Array.from({ length: 7 }, (_, i) => {
     const weekday = i + 1;
-    const found = days.find((d) => d.weekday === weekday);
-    return found
-      ? { enabled: true, start: found.start, end: found.end }
-      : { enabled: false, start: "09:00", end: "17:00" };
+    const found = days.filter((d) => d.weekday === weekday);
+    return found.length > 0
+      ? { enabled: true, blocks: found.map((d) => ({ start: d.start, end: d.end })) }
+      : { enabled: false, blocks: [{ ...EMPTY_BLOCK }] };
   });
 }
 
@@ -37,15 +44,39 @@ export function ScheduleDaysEditor({
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const currentDays: ScheduleDay[] = days
-    .map((d, i) => ({ weekday: i + 1, start: d.start, end: d.end, enabled: d.enabled }))
-    .filter((d) => d.enabled)
-    .map(({ weekday, start, end }) => ({ weekday, start, end }));
+  const currentDays: ScheduleDay[] = days.flatMap((d, i) =>
+    d.enabled ? d.blocks.map((b) => ({ weekday: i + 1, start: b.start, end: b.end })) : []
+  );
 
   const totalHours = computeTotalHours(currentDays);
+  const overlapping = hasOverlappingBlocks(currentDays);
 
   function update(i: number, patch: Partial<DayState>) {
     setDays((prev) => prev.map((d, idx) => (idx === i ? { ...d, ...patch } : d)));
+  }
+
+  function updateBlock(i: number, blockIndex: number, patch: Partial<Block>) {
+    setDays((prev) =>
+      prev.map((d, idx) =>
+        idx === i
+          ? { ...d, blocks: d.blocks.map((b, bi) => (bi === blockIndex ? { ...b, ...patch } : b)) }
+          : d
+      )
+    );
+  }
+
+  function addBlock(i: number) {
+    setDays((prev) =>
+      prev.map((d, idx) => (idx === i ? { ...d, blocks: [...d.blocks, { ...EMPTY_BLOCK }] } : d))
+    );
+  }
+
+  function removeBlock(i: number, blockIndex: number) {
+    setDays((prev) =>
+      prev.map((d, idx) =>
+        idx === i ? { ...d, blocks: d.blocks.filter((_, bi) => bi !== blockIndex) } : d
+      )
+    );
   }
 
   function toggleOpen(i: number) {
@@ -58,6 +89,10 @@ export function ScheduleDaysEditor({
   }
 
   function handleSave() {
+    if (overlapping) {
+      setMessage("Hay tramos superpuestos en el mismo día. Corregilos antes de guardar.");
+      return;
+    }
     setMessage(null);
     startTransition(async () => {
       const result = await onSave(currentDays);
@@ -70,42 +105,76 @@ export function ScheduleDaysEditor({
       ? "bg-sage text-white hover:bg-sage-dark"
       : "border border-border bg-white text-olive";
 
+  function blockLabel(blocks: Block[]) {
+    return blocks.map((b) => `${b.start}–${b.end}`).join(", ");
+  }
+
   return (
     <div>
-      {message && <p className="mb-3 text-[12px] text-secondary">{message}</p>}
+      {message && (
+        <p className={`mb-3 text-[12px] ${overlapping ? "font-semibold text-danger" : "text-secondary"}`}>
+          {message}
+        </p>
+      )}
 
-      {/* Desktop: filas horizontales */}
+      {/* Desktop: filas horizontales, con tramos apilados dentro de cada día */}
       <div className="hidden md:block">
         {WEEKDAY_LABELS.map((label, i) => (
-          <div key={label} className="flex items-center gap-3 border-b border-border py-2 last:border-b-0">
-            <input
-              type="checkbox"
-              checked={days[i].enabled}
-              onChange={(e) => update(i, { enabled: e.target.checked })}
-              className="h-4 w-4 flex-none accent-sage"
-            />
-            <span
-              className={`w-[72px] flex-none text-[12.5px] font-bold ${
-                days[i].enabled ? "text-olive" : "font-medium text-secondary"
-              }`}
-            >
-              {label}
-            </span>
-            <input
-              type="time"
-              disabled={!days[i].enabled}
-              value={days[i].start}
-              onChange={(e) => update(i, { start: e.target.value })}
-              className="w-[84px] rounded-md border border-border bg-white px-2 py-1.5 text-[12px] text-olive disabled:bg-[#F1ECE0] disabled:text-[#B8AF9E]"
-            />
-            <span className="text-[11px] text-secondary">a</span>
-            <input
-              type="time"
-              disabled={!days[i].enabled}
-              value={days[i].end}
-              onChange={(e) => update(i, { end: e.target.value })}
-              className="w-[84px] rounded-md border border-border bg-white px-2 py-1.5 text-[12px] text-olive disabled:bg-[#F1ECE0] disabled:text-[#B8AF9E]"
-            />
+          <div key={label} className="border-b border-border py-2 last:border-b-0">
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={days[i].enabled}
+                onChange={(e) => update(i, { enabled: e.target.checked })}
+                className="h-4 w-4 flex-none accent-sage"
+              />
+              <span
+                className={`w-[72px] flex-none text-[12.5px] font-bold ${
+                  days[i].enabled ? "text-olive" : "font-medium text-secondary"
+                }`}
+              >
+                {label}
+              </span>
+              <div className="flex flex-col gap-1.5">
+                {days[i].blocks.map((b, bi) => (
+                  <div key={bi} className="flex items-center gap-2">
+                    <input
+                      type="time"
+                      disabled={!days[i].enabled}
+                      value={b.start}
+                      onChange={(e) => updateBlock(i, bi, { start: e.target.value })}
+                      className="w-[84px] rounded-md border border-border bg-white px-2 py-1.5 text-[12px] text-olive disabled:bg-[#F1ECE0] disabled:text-[#B8AF9E]"
+                    />
+                    <span className="text-[11px] text-secondary">a</span>
+                    <input
+                      type="time"
+                      disabled={!days[i].enabled}
+                      value={b.end}
+                      onChange={(e) => updateBlock(i, bi, { end: e.target.value })}
+                      className="w-[84px] rounded-md border border-border bg-white px-2 py-1.5 text-[12px] text-olive disabled:bg-[#F1ECE0] disabled:text-[#B8AF9E]"
+                    />
+                    {days[i].enabled && days[i].blocks.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeBlock(i, bi)}
+                        className="text-[11px] text-secondary underline"
+                      >
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {days[i].enabled && (
+                  <button
+                    type="button"
+                    onClick={() => addBlock(i)}
+                    className="self-start text-[11px] font-semibold text-sage-dark underline"
+                  >
+                    + Agregar tramo (horario cortado)
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         ))}
       </div>
@@ -129,33 +198,58 @@ export function ScheduleDaysEditor({
                   {label}
                 </span>
                 <span className="flex items-center gap-1.5 text-[11px] font-medium text-secondary">
-                  {days[i].enabled ? `${days[i].start}–${days[i].end}` : "Libre"}
+                  {days[i].enabled ? blockLabel(days[i].blocks) : "Libre"}
                   <span>{isOpen ? "▾" : "▸"}</span>
                 </span>
               </button>
               {isOpen && (
-                <div className="flex items-center gap-2 border-t border-border bg-card px-3 py-2.5">
-                  <input
-                    type="checkbox"
-                    checked={days[i].enabled}
-                    onChange={(e) => update(i, { enabled: e.target.checked })}
-                    className="h-4 w-4 flex-none accent-sage"
-                  />
-                  <input
-                    type="time"
-                    disabled={!days[i].enabled}
-                    value={days[i].start}
-                    onChange={(e) => update(i, { start: e.target.value })}
-                    className="w-[84px] rounded-md border border-border bg-white px-2 py-1.5 text-[12px] text-olive disabled:bg-[#F1ECE0] disabled:text-[#B8AF9E]"
-                  />
-                  <span className="text-[11px] text-secondary">a</span>
-                  <input
-                    type="time"
-                    disabled={!days[i].enabled}
-                    value={days[i].end}
-                    onChange={(e) => update(i, { end: e.target.value })}
-                    className="w-[84px] rounded-md border border-border bg-white px-2 py-1.5 text-[12px] text-olive disabled:bg-[#F1ECE0] disabled:text-[#B8AF9E]"
-                  />
+                <div className="space-y-2 border-t border-border bg-card px-3 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={days[i].enabled}
+                      onChange={(e) => update(i, { enabled: e.target.checked })}
+                      className="h-4 w-4 flex-none accent-sage"
+                    />
+                    <span className="text-[11px] text-secondary">Trabaja este día</span>
+                  </div>
+                  {days[i].blocks.map((b, bi) => (
+                    <div key={bi} className="flex items-center gap-2">
+                      <input
+                        type="time"
+                        disabled={!days[i].enabled}
+                        value={b.start}
+                        onChange={(e) => updateBlock(i, bi, { start: e.target.value })}
+                        className="w-[84px] rounded-md border border-border bg-white px-2 py-1.5 text-[12px] text-olive disabled:bg-[#F1ECE0] disabled:text-[#B8AF9E]"
+                      />
+                      <span className="text-[11px] text-secondary">a</span>
+                      <input
+                        type="time"
+                        disabled={!days[i].enabled}
+                        value={b.end}
+                        onChange={(e) => updateBlock(i, bi, { end: e.target.value })}
+                        className="w-[84px] rounded-md border border-border bg-white px-2 py-1.5 text-[12px] text-olive disabled:bg-[#F1ECE0] disabled:text-[#B8AF9E]"
+                      />
+                      {days[i].enabled && days[i].blocks.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeBlock(i, bi)}
+                          className="text-[11px] text-secondary underline"
+                        >
+                          Quitar
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {days[i].enabled && (
+                    <button
+                      type="button"
+                      onClick={() => addBlock(i)}
+                      className="text-[11px] font-semibold text-sage-dark underline"
+                    >
+                      + Agregar tramo (horario cortado)
+                    </button>
+                  )}
                 </div>
               )}
             </div>

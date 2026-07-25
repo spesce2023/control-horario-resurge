@@ -18,6 +18,34 @@ export function scheduleMatchesTarget(days: ScheduleDay[], target: number): bool
   return total === roundedTarget;
 }
 
+function toMinutes(time: string): number {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+
+/**
+ * Un mismo día puede tener varios tramos (horario cortado, ej. 08-15 y
+ * 19-21). Detecta si dos tramos del mismo weekday se superponen, para
+ * rechazar horarios inconsistentes.
+ */
+export function hasOverlappingBlocks(days: ScheduleDay[]): boolean {
+  const byWeekday = new Map<number, ScheduleDay[]>();
+  for (const day of days) {
+    const list = byWeekday.get(day.weekday) ?? [];
+    list.push(day);
+    byWeekday.set(day.weekday, list);
+  }
+
+  for (const blocks of Array.from(byWeekday.values())) {
+    const sorted = [...blocks].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+    for (let i = 1; i < sorted.length; i++) {
+      if (toMinutes(sorted[i].start) < toMinutes(sorted[i - 1].end)) return true;
+    }
+  }
+
+  return false;
+}
+
 export interface EffectiveSchedule {
   days: ScheduleDay[];
   totalHours: number;

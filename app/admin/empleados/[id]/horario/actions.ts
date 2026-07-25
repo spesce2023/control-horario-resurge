@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 import { logAudit } from "@/lib/audit";
-import { computeTotalHours } from "@/lib/schedule";
+import { computeTotalHours, hasOverlappingBlocks } from "@/lib/schedule";
 import type { ScheduleDay } from "@/lib/supabase/types";
 
 export async function saveWeeklySchedule(
@@ -12,6 +12,10 @@ export async function saveWeeklySchedule(
   weekStart: string,
   days: ScheduleDay[]
 ): Promise<{ error?: string; totalHours?: number }> {
+  if (hasOverlappingBlocks(days)) {
+    return { error: "Hay tramos superpuestos en el mismo día. Corregilos antes de guardar." };
+  }
+
   const admin = createAdminClient();
   const totalHours = computeTotalHours(days);
 
@@ -55,6 +59,10 @@ export async function saveDefaultSchedule(
   employeeId: string,
   days: ScheduleDay[]
 ): Promise<{ error?: string; totalHours?: number }> {
+  if (hasOverlappingBlocks(days)) {
+    return { error: "Hay tramos superpuestos en el mismo día. Corregilos antes de guardar." };
+  }
+
   const admin = createAdminClient();
   const totalHours = computeTotalHours(days);
 

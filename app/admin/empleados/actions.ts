@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { baseUsername, insertWithUniqueUsername } from "@/lib/username";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 import { logAudit } from "@/lib/audit";
-import { scheduleMatchesTarget } from "@/lib/schedule";
+import { hasOverlappingBlocks, scheduleMatchesTarget } from "@/lib/schedule";
 
 const scheduleDaySchema = z.object({
   weekday: z.number().int().min(1).max(7),
@@ -50,6 +50,12 @@ export async function createEmployee(
     return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
   }
   const data = parsed.data;
+
+  if (hasOverlappingBlocks(data.defaultSchedule)) {
+    return {
+      error: "Hay tramos superpuestos en el mismo día del horario por defecto. Corregilos.",
+    };
+  }
 
   if (!scheduleMatchesTarget(data.defaultSchedule, data.weeklyHoursTarget)) {
     return {

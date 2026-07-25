@@ -19,7 +19,7 @@ Leyenda:
 | RF-06 | Vista de saldo semanal (empleado) | ✅ | 👤 Saldo semanal (pactadas/trabajadas/ajuste) correcto para el empleado de prueba |
 | RF-07 | Vista de horario acordado (empleado) | ✅ | 👤 El empleado ve el horario actualizado en su home |
 | RF-08 | Alta y edición de empleados | ⏳ | 👤 Alta/edición y el campo "Valor hora nominal" ya validados en vivo antes, y el horario por defecto obligatorio también. Se agregó un nuevo campo obligatorio "Horas semanales de contrato" (independiente de las horas pactadas) — falta confirmar en vivo este agregado. |
-| RF-09 | Configuración de horario semanal | 🔧 | 👤 Se detectó y corrigió un bug real (ver abajo): al navegar entre semanas o empleados, el editor conservaba datos de la semana/empleado anterior. |
+| RF-09 | Configuración de horario semanal | 🔧 | 👤 Se detectó y corrigió un bug real (ver abajo): al navegar entre semanas o empleados, el editor conservaba datos de la semana/empleado anterior. Se agregó soporte para horario cortado (varios tramos el mismo día, ej. 08-15 y 19-21) en el horario por defecto y el semanal, con validación de tramos superpuestos — falta confirmar en vivo. |
 | RF-10 | Panel de marcas por empleado (dueño) | ✅ | 👤 Marcas visibles en /admin/marcas |
 | RF-11 | Alerta de marca pendiente de revisión | ✅ | 👤 Se creó una entrada sin salida de un día pasado y el cartel "Pendiente de revisión" apareció correctamente |
 | RF-12 | Corrección y registro manual de marcas | ✅ | 👤 Alta manual de entrada/salida confirmada |
