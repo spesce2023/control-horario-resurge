@@ -80,8 +80,19 @@ export function SetPasswordForm() {
     setLoading(false);
 
     if (updateError) {
+      // Supabase distingue un enlace/sesión inválida (ej. token ya usado o
+      // vencido) de un rechazo de la contraseña en sí (ej. "la nueva
+      // contraseña tiene que ser distinta a la anterior", o no cumple algún
+      // requisito de complejidad). Antes mostrábamos siempre el mismo
+      // mensaje de "enlace vencido" para cualquier error acá, lo que hizo
+      // perder tiempo diagnosticando un problema de enlace que en realidad
+      // era de la contraseña elegida. Mostramos el motivo real cuando lo es.
+      console.error("updateUser error:", updateError.message);
+      const isPasswordIssue = /password/i.test(updateError.message);
       setError(
-        "No se pudo guardar la contraseña. El enlace puede haber vencido; pedile al dueño que te reenvíe la invitación."
+        isPasswordIssue
+          ? updateError.message
+          : "No se pudo guardar la contraseña. El enlace puede haber vencido; pedile al dueño que te reenvíe la invitación."
       );
       return;
     }
