@@ -7,11 +7,13 @@ import type { Database } from "@/lib/supabase/types";
 import { getWeeklyBalance, type WeeklyBalance } from "@/lib/attendance/balance";
 import { getMarksInRange } from "@/lib/attendance/review";
 import {
+  addDaysISO,
   formatDateDisplay,
   formatHours,
   localRangeBoundsUtc,
   toLocalTime,
   weekEndISO,
+  weekdayLabel,
 } from "@/lib/week";
 import {
   computeLiquidacion,
@@ -42,11 +44,23 @@ const WEEKLY_COLUMNS = [
 ];
 
 const DAILY_COLUMNS = [
-  { header: "Día", key: "day", width: 14 },
+  { header: "Fecha", key: "day", width: 14 },
+  { header: "Día", key: "weekday", width: 14 },
   { header: "Entrada", key: "entrada", width: 12 },
   { header: "Salida", key: "salida", width: 20 },
   { header: "Horas trabajadas", key: "horas", width: 18 },
 ];
+
+/** Todas las fechas "yyyy-MM-dd" entre fromISO y toISO, inclusive. */
+function enumerateDatesISO(fromISO: string, toISO: string): string[] {
+  const dates: string[] = [];
+  let current = fromISO;
+  while (current <= toISO) {
+    dates.push(current);
+    current = addDaysISO(current, 1);
+  }
+  return dates;
+}
 
 interface EmployeeRow {
   id: string;
@@ -316,29 +330,36 @@ export async function buildDailyMonthlyWorkbook(month: string): Promise<ExcelJS.
       fromUtc: monthStartUtc,
       toUtc: monthEndUtc,
     });
-    const daysAscending = [...days].sort((a, b) => (a.dateISO < b.dateISO ? -1 : 1));
+    const dayByDate = new Map(days.map((d) => [d.dateISO, d]));
 
-    for (const day of daysAscending) {
-      const entrada = firstInTime(day.entries);
-      const salida = lastOutTime(day.entries);
+    // Se listan todos los días del mes, no solo los que tienen marcas: un
+    // día sin marcas tiene que figurar igual en la planilla (0h 0m, N/A).
+    for (const dateISO of enumerateDatesISO(startISO, endISO)) {
+      const day = dayByDate.get(dateISO);
+      const entrada = day ? firstInTime(day.entries) : null;
+      const salida = day ? lastOutTime(day.entries) : null;
+      const entradaLabel = entrada ? toLocalTime(entrada) : "N/A";
       const salidaLabel = salida
         ? toLocalTime(salida)
-        : day.pendingReview
+        : day?.pendingReview
           ? "Pendiente de revisión"
-          : "-";
+          : "N/A";
+      const horasLabel = day ? formatHours(day.totalHours) : "0h 0m";
 
       consolidated.addRow({
         employee: employeeName,
-        day: formatDateDisplay(day.dateISO),
-        entrada: entrada ? toLocalTime(entrada) : "-",
+        day: formatDateDisplay(dateISO),
+        weekday: weekdayLabel(dateISO),
+        entrada: entradaLabel,
         salida: salidaLabel,
-        horas: formatHours(day.totalHours),
+        horas: horasLabel,
       });
       sheet.addRow({
-        day: formatDateDisplay(day.dateISO),
-        entrada: entrada ? toLocalTime(entrada) : "-",
+        day: formatDateDisplay(dateISO),
+        weekday: weekdayLabel(dateISO),
+        entrada: entradaLabel,
         salida: salidaLabel,
-        horas: formatHours(day.totalHours),
+        horas: horasLabel,
       });
     }
 

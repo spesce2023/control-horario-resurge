@@ -57,6 +57,13 @@ export function formatDateDisplay(dateISO: string): string {
   return `${day}-${month}-${year}`;
 }
 
+/** Nombre del día de la semana (ej. "Martes") de una fecha "yyyy-MM-dd". */
+export function weekdayLabel(dateISO: string): string {
+  const jsDay = parseISO(dateISO).getDay(); // 0 = domingo ... 6 = sábado
+  const weekday = jsDay === 0 ? 7 : jsDay; // 1 = lunes ... 7 = domingo
+  return WEEKDAY_LABELS[weekday - 1];
+}
+
 /**
  * Formatea minutos como "Xh Ym" (o solo "Xh" si no hay minutos sueltos).
  * Los decimales de horas (ej. 7.13h) se leen fácil como "7h 13m" cuando en
