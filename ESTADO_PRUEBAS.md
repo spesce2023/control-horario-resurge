@@ -33,6 +33,7 @@ Leyenda:
 | RF-21 | Generación automática de usuario | ✅ | 👤 Confirmado al dar de alta un empleado real |
 | RF-22 | Envío de correo de bienvenida | ✅ | 👤 Correo real recibido en la casilla del empleado |
 | RF-23 | Configuración de contraseña por el empleado | ✅ | 👤 Reseteo de contraseña real completado |
+| Nuevo | Recibos de sueldo (dueño sube PDFs de a uno o varios, filtra por mes/año, ve/descarga/elimina; el empleado ve y descarga solo los suyos) | ⏳ | 🤖 Verificado sin sesión de usuario: migración aplicada; bucket privado (rechaza no-PDF); sin sesión no se puede leer ni escribir tabla ni archivos; los 9 recibos reales de noviembre encuentran a su empleado (18+4 tests unitarios de nombre de archivo, búsqueda y filtros); build de producción OK. Falta probar en vivo con un login real: subida múltiple, mensajes de rechazo, ver/descargar/eliminar y la vista del empleado. |
 | RF-24 | Reenvío de correo de bienvenida | ⏳ | (usa el mismo mecanismo que RF-22, ya validado, pero no se probó el botón específico) |
 
 ## Bug encontrado durante las pruebas: RF-16 no mostraba horas trabajadas

@@ -164,6 +164,30 @@ export interface Database {
         >;
         Relationships: [];
       };
+      payslips: {
+        Row: {
+          id: string;
+          employee_id: string;
+          year: number;
+          month: number;
+          file_path: string;
+          original_filename: string;
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          employee_id: string;
+          year: number;
+          month: number;
+          file_path: string;
+          original_filename: string;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["payslips"]["Insert"]>;
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           id: string;

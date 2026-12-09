@@ -12,6 +12,21 @@ export const WEEKDAY_LABELS = [
   "Domingo",
 ];
 
+export const MONTH_LABELS = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];
+
 export function todayInTz(reference: Date = new Date()): Date {
   return toZonedTime(reference, TIME_ZONE);
 }

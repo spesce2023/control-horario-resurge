@@ -6,13 +6,16 @@ import { usePathname } from "next/navigation";
 import { signOut } from "@/lib/auth/actions";
 import { BrandMark } from "./brand";
 
-const NAV_ITEMS = [
+// shortLabel: versión abreviada para la barra horizontal en pantallas
+// medianas, donde "Recibos de sueldo" no entra junto al resto del menú.
+const NAV_ITEMS: { href: string; label: string; shortLabel?: string }[] = [
   { href: "/admin", label: "Inicio" },
   { href: "/admin/empleados", label: "Empleados" },
   { href: "/admin/marcas", label: "Marcas" },
   { href: "/admin/ajustes", label: "Ajustes" },
   { href: "/admin/qr", label: "QR" },
   { href: "/admin/reportes", label: "Reportes" },
+  { href: "/admin/recibos", label: "Recibos de sueldo", shortLabel: "Recibos" },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -30,7 +33,7 @@ export function AdminNav() {
       <header className="hidden border-b border-border bg-card md:block">
         <div className="mx-auto flex max-w-[1100px] items-center justify-between gap-6 px-6 py-3.5">
           <BrandMark size={20} wordmarkSize="text-base" />
-          <nav className="flex gap-5">
+          <nav className="flex gap-4 lg:gap-5">
             {NAV_ITEMS.map((item) => (
               // prefetch={false}: estas páginas son dinámicas y algunas
               // (QR) tienen efectos secundarios (crear el token inicial);
@@ -40,13 +43,20 @@ export function AdminNav() {
                 key={item.href}
                 href={item.href}
                 prefetch={false}
-                className={`border-b-2 pb-1 pt-1 text-[13.5px] font-semibold transition-colors ${
+                className={`whitespace-nowrap border-b-2 pb-1 pt-1 text-[13.5px] font-semibold transition-colors ${
                   isActive(pathname, item.href)
                     ? "border-sage text-sage-dark"
                     : "border-transparent text-olive hover:text-sage-dark"
                 }`}
               >
-                {item.label}
+                {item.shortLabel ? (
+                  <>
+                    <span className="lg:hidden">{item.shortLabel}</span>
+                    <span className="hidden lg:inline">{item.label}</span>
+                  </>
+                ) : (
+                  item.label
+                )}
               </Link>
             ))}
           </nav>

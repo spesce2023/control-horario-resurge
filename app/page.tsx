@@ -136,6 +136,16 @@ export default async function EmployeeHome() {
         </dl>
       </section>
 
+      <Link
+        href="/recibos"
+        className="mb-3.5 flex items-center justify-between rounded-2xl border border-border bg-card p-[18px] text-[13px] font-semibold text-olive"
+      >
+        Mis recibos de sueldo
+        <span aria-hidden="true" className="text-sage-dark">
+          →
+        </span>
+      </Link>
+
       <section className="rounded-2xl border border-border bg-card p-[18px]">
         <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wide text-sage-dark">
           Horario acordado — {weekRangeLabel}
